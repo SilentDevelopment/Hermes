@@ -45,20 +45,13 @@ public final class DefaultPaperMessenger implements PaperMessenger {
         this.localeContext = Objects.requireNonNull(localeContext, "localeContext cannot be null");
 
         this.messageFunction = (receiver, message) -> {
-            final Runnable sendTask = () -> {
-                Entity entity = Bukkit.getEntity(receiver);
-                if (entity == null) {
-                    LOGGER.debug("[ERROR | {}]: Could not find entity receiver {}", this.plugin.getName(), receiver);
-                    return;
-                }
-                entity.sendMessage(message);
-            };
-
-            if (Bukkit.isPrimaryThread()) {
-                sendTask.run();
-            } else {
-                Bukkit.getScheduler().getMainThreadExecutor(this.plugin).execute(sendTask);
+            Entity entity = Bukkit.getEntity(receiver);
+            if (entity == null) {
+                LOGGER.debug("Could not find entity receiver {} for plugin {}", receiver, this.plugin.getName());
+                return;
             }
+
+            entity.getScheduler().run(this.plugin, task -> entity.sendMessage(message), null);
         };
 
         this.consoleMessageFunction = (level, message) -> {
